@@ -37,7 +37,7 @@
 .home-mood-menu button:is(:hover, :focus-visible) .home-menu-mood-icon { background: transparent; }
 .home-menu-mood-icon::before { width: 22px; height: 22px; background: var(--mood-color); content: ""; -webkit-mask: var(--mood-icon) center/contain no-repeat; mask: var(--mood-icon) center/contain no-repeat; }
 .home-current-mood-icon { width: 24px; height: 24px; mask: var(--mood-icon) center/contain no-repeat; -webkit-mask: var(--mood-icon) center/contain no-repeat; }
-.home-checkin-divider { flex: 0 0 1px; width: 1px; height: 36px; background: #d8d5d1; }
+.home-checkin-divider { flex: 0 0 1px; width: 1px; height: 36px; background: #f2f2f7; }
 .home-note-field { position: relative; display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 16px; overflow: hidden; border: 1px solid #f2f2f7; border-radius: 18px; transition: transform 180ms cubic-bezier(.22,1,.36,1), border-color 180ms ease; }
 .home-note-field:not(.is-empty):not(.is-editing) { border-color: transparent; cursor: text; }
 .home-note-field:not(.is-editing):hover { z-index: 1; transform: scale(1.05); }
@@ -86,21 +86,19 @@
 .task-row label { position: relative; flex: 0 0 24px; width: 24px; height: 24px; }
 .task-checkbox { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .task-checkbox-visual { display: block; width: 24px; height: 24px; }
-.task-checkbox-visual img { display: block; width: 24px; height: 24px; }
 /* Keep the asset's ring; reveal its central tick only when checked. */
-.task-checkbox:not(:checked) + .task-checkbox-visual img { -webkit-mask-image: radial-gradient(circle closest-side, transparent 60%, #000 61%); mask-image: radial-gradient(circle closest-side, transparent 60%, #000 61%); }
 .task-checkbox:focus-visible + .task-checkbox-visual { outline: 2px solid currentColor; outline-offset: 2px; }
 .task-copy { display: flex; flex: 1; min-width: 0; height: 60px; flex-direction: column; justify-content: center; gap: 7px; padding: 5px 0; border-bottom: 1px solid #f2f2f7; }
 .task-description { width: 100%; height: 18px; padding: 0; background: transparent; border: 0; outline: 0; font: 500 14px/normal var(--font-control); }
 .task-copy > .task-meta { display: flex; align-items: center; gap: 10px; color: #727272; font: 500 12px/normal var(--font-control); white-space: nowrap; }
 .task-label { display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 10px; font-size: 12px; line-height: 15px; }
-.task-label:has(> [data-category="work"]) { background: color-mix(in srgb, var(--task-category-work) 30%, white); }
-.task-label:has(> [data-category="personal"]) { background: color-mix(in srgb, var(--task-category-personal) 30%, white); }
-.task-label:has(> [data-category="learning"]) { background: color-mix(in srgb, var(--task-category-learning) 30%, white); }
-.task-label:has(> [data-priority="low"]) { background: color-mix(in srgb, var(--task-priority-low) 45%, white); }
-.task-label:has(> [data-priority="medium"]) { background: color-mix(in srgb, var(--task-priority-medium) 45%, white); }
-.task-label:has(> [data-priority="high"]) { background: color-mix(in srgb, var(--task-priority-high) 45%, white); }
-.home-workspace .task-label { background: #f2f2f7; }
+.task-label:has(> [data-category="work"]) { background: var(--task-fill-work); }
+.task-label:has(> [data-category="design"]) { background: var(--task-fill-design); }
+.task-label:has(> [data-category="personal"]) { background: var(--task-fill-personal); }
+.task-label:has(> [data-category="learning"]) { background: var(--task-fill-learning); }
+.task-label:has(> [data-priority="low"]) { background: var(--task-fill-low); }
+.task-label:has(> [data-priority="medium"]) { background: var(--task-fill-medium); }
+.task-label:has(> [data-priority="high"]) { background: var(--task-fill-high); }
 .tag-dot { display: inline-block; flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--task-dot-color, transparent); }
 .task-label > .tag-dot { flex-basis: 10px; width: 10px; height: 10px; }
 .task-delete-button { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; padding: 0; background: transparent; }
@@ -110,7 +108,6 @@
 .home-task-menu button { display: block; width: 100%; padding: 8px 12px; border-radius: 4px; background: transparent; text-align: left; font: 400 14px/normal var(--font-ui); }
 .home-task-menu button:hover, .home-task-menu button:focus-visible { background: var(--selected); outline: none; }
 .task-row.is-completed .task-description { text-decoration: line-through; }
-.task-row.is-completing { background: #f3f1ef; }
 .task-row.is-leaving { max-height: 0; height: 0; min-height: 0; padding-block: 0; opacity: 0; overflow: hidden; transform: translateY(-4px); transition: opacity 200ms ease, height 220ms ease, padding 220ms ease, transform 200ms ease; }
 .mini-calendar-card { display: flex; flex-direction: column; gap: 10px; }
 .home-workspace .mini-calendar-card .panel-heading { min-height: 35px; margin-bottom: -7px; }

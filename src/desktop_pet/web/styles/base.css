@@ -14,15 +14,22 @@
   --text-primary: #161412;
   --text-secondary: #7b7575;
   --nav-background: #f9f9f8;
-  --border-default: #d8d5d1;
+  --border-default: #f2f2f7;
   --selected: #eeeeee;
-  --task-category-work: #9CF4A9;
-  --task-category-design: #9EBEF1;
-  --task-category-personal: #B69DF8;
-  --task-category-learning: #FFCC00;
-  --task-priority-low: #98CCFF;
-  --task-priority-medium: #34C759;
-  --task-priority-high: #FF383C;
+  --task-category-work: #68A99B;
+  --task-category-design: #7298D2;
+  --task-category-personal: #A18ACD;
+  --task-category-learning: #C3A16B;
+  --task-priority-low: #9299A3;
+  --task-priority-medium: #D58A4B;
+  --task-priority-high: #D65C65;
+  --task-fill-work: #EDF5F2;
+  --task-fill-design: #EDF3FA;
+  --task-fill-personal: #F3EFF9;
+  --task-fill-learning: #F8F3EA;
+  --task-fill-low: #F0F1F3;
+  --task-fill-medium: #FBF1E7;
+  --task-fill-high: #FBEDEF;
 }
 
 * { box-sizing: border-box; }

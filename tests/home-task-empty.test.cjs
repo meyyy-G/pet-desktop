@@ -32,7 +32,7 @@ test('Home task card follows the latest Figma list geometry', () => {
 });
 
 test('Home task tabs filter the presentation without changing task records', () => {
-  assert.match(taskSource, /homeTaskPeriod === "all" \? todayTasks : todayTasks\.filter\(task => homeTaskPeriod === "completed" \? task\.completed : !task\.completed\)/);
+  assert.match(taskSource, /const visible = homeTaskPeriod === "completed" \? completedTodayTasks : openTodayTasks/);
   assert.match(taskSource, /dom\.taskItems\.append\(\.\.\.visible\.map\(task => taskRow\(task, true\)\)\)/);
   assert.match(taskSource, /button\.setAttribute\("aria-selected", String\(period === homeTaskPeriod\)\)/);
 });

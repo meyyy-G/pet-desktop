@@ -55,7 +55,7 @@ async function toggleSavedMessage(record, bookmark = null) {
       bookmark.classList.toggle("is-saved", record.saved);
       const label = record.saved ? "Remove from diary" : "Save to today's diary";
       bookmark.setAttribute("aria-label", label);
-      bookmark.title = label;
+      bookmark.dataset.tooltip = label;
     }
     showStatus(record.saved ? "Saved to today's diary" : "Removed from today's diary");
     window.dispatchEvent(new CustomEvent("chat:snippet-changed", {
@@ -150,12 +150,12 @@ async function copyMessageText(content) {
   return true;
 }
 
-function createUserAction(label, asset) {
+function createUserAction(label, asset, tooltip) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "chat-user-action";
   button.setAttribute("aria-label", label);
-  button.title = label;
+  button.dataset.tooltip = tooltip;
   const icon = document.createElement("img");
   icon.src = `${document.body.dataset.svgBase}chat/${asset}`;
   icon.alt = "";
@@ -212,6 +212,7 @@ function createMessage(record) {
     bookmark.className = "chat-bookmark";
     bookmark.classList.toggle("is-saved", record.saved);
     bookmark.setAttribute("aria-label", record.saved ? "Remove from diary" : "Save to today's diary");
+    bookmark.dataset.tooltip = record.saved ? "Remove from diary" : "Save to today's diary";
     const icon = document.createElement("img");
     icon.src = `${document.body.dataset.svgBase}chat/bookmark.svg`;
     icon.alt = "";
@@ -239,15 +240,15 @@ function createMessage(record) {
     actions.className = "chat-user-actions";
     actions.setAttribute("role", "group");
     actions.setAttribute("aria-label", "Message actions");
-    const copy = createUserAction("Copy", "copy.svg");
+    const copy = createUserAction("Copy", "copy.svg", "Copy message");
     copy.classList.add("chat-user-copy");
     const copiedMark = document.createElement("span");
     copiedMark.className = "chat-copy-check";
     copiedMark.textContent = "✓";
     copiedMark.setAttribute("aria-hidden", "true");
     copy.append(copiedMark);
-    const edit = createUserAction("Edit", "edit.svg");
-    const bookmark = createUserAction(record.saved ? "Remove from diary" : "Save to today's diary", "bookmark.svg");
+    const edit = createUserAction("Edit", "edit.svg", "Edit message");
+    const bookmark = createUserAction(record.saved ? "Remove from diary" : "Save to today's diary", "bookmark.svg", record.saved ? "Remove from diary" : "Save to today's diary");
     bookmark.classList.add("chat-user-bookmark");
     bookmark.classList.toggle("is-saved", record.saved);
     const savedIcon = document.createElement("img");
@@ -263,16 +264,16 @@ function createMessage(record) {
       void copy.offsetWidth;
       copy.classList.add("is-copied");
       copy.setAttribute("aria-label", "Copied");
-      copy.title = "Copied";
+      copy.dataset.tooltip = "Copied";
       copyResetTimer = window.setTimeout(() => {
         copy.classList.remove("is-copied");
         copy.setAttribute("aria-label", "Copy");
-        copy.title = "Copy";
+        copy.dataset.tooltip = "Copy message";
       }, 1500);
     });
     edit.addEventListener("click", () => editUserMessage(record, message));
     bookmark.addEventListener("click", () => toggleSavedMessage(record, bookmark));
-    actions.append(copy, bookmark, edit);
+    actions.append(bookmark, edit, copy);
     body.querySelector(".chat-message-meta").append(actions);
   }
   return message;

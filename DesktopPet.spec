@@ -3,13 +3,34 @@ from pathlib import Path
 
 project_root = Path(SPECPATH)
 src_dir = project_root / "src"
+web_assets_dir = project_root / "assets" / "web"
+
+# Only these font files are referenced by assets/web/font/fonts.css.  Keeping the
+# full font source folders would add roughly 20 MB of unused static font variants
+# to every release build.
+bundled_fonts = [
+    ("Jost/Jost-VariableFont_wght.ttf", "assets/web/font/Jost"),
+    ("Jost/Jost-Italic-VariableFont_wght.ttf", "assets/web/font/Jost"),
+    ("Kameron/Kameron-VariableFont_wght.ttf", "assets/web/font/Kameron"),
+    ("Inter/Inter-VariableFont_opsz,wght.ttf", "assets/web/font/Inter"),
+    ("Inter/Inter-Italic-VariableFont_opsz,wght.ttf", "assets/web/font/Inter"),
+    ("Alan_Sans/AlanSans-VariableFont_wght.ttf", "assets/web/font/Alan_Sans"),
+    ("Geom/Geom-VariableFont_wght.ttf", "assets/web/font/Geom"),
+    ("Geom/Geom-Italic-VariableFont_wght.ttf", "assets/web/font/Geom"),
+    ("Reggae_One/ReggaeOne-Regular.ttf", "assets/web/font/Reggae_One"),
+]
 
 datas = [
     (str(project_root / "assets" / "animations"), "assets/animations"),
     (str(project_root / "assets" / "images" / "icons" / "cat_app.ico"), "assets/images/icons"),
     (str(project_root / "assets" / "images" / "icons" / "Journal.png"), "assets/images/icons"),
-    (str(project_root / "assets" / "web"), "assets/web"),
+    (str(web_assets_dir / "Head.png"), "assets/web"),
+    (str(web_assets_dir / "svg"), "assets/web/svg"),
+    (str(web_assets_dir / "font" / "fonts.css"), "assets/web/font"),
     (str(src_dir / "desktop_pet" / "web"), "desktop_pet/web"),
+] + [
+    (str(web_assets_dir / "font" / source), destination)
+    for source, destination in bundled_fonts
 ]
 
 # The application uses Qt Widgets + QWebEngineView, not Qt Quick/QML.  PyInstaller's

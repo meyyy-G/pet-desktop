@@ -6,17 +6,29 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 from .data_migration import migrate_legacy_data
 from .paths import APP_ICON_FILE
 from .pet.pet_window import PetWindow
+from .single_instance import SingleInstanceCoordinator
 
 
 def main() -> int:
-    migrate_legacy_data()
     app = QApplication(sys.argv)
     app.setApplicationName("DesktopPet")
     app.setWindowIcon(QIcon(str(APP_ICON_FILE)))
     app.setQuitOnLastWindowClosed(False)
 
+    instance = SingleInstanceCoordinator(parent=app)
+    if not instance.try_acquire():
+        instance.notify_existing(timeout_ms=1500)
+        return 0
+
+    if not instance.listen():
+        instance.close()
+        return 1
+
+    migrate_legacy_data()
+
     window = PetWindow()
     window.show()
+    instance.activation_requested.connect(window._open_diary_window)
 
     tray_icon = None
     tray_menu = None
@@ -49,6 +61,7 @@ def main() -> int:
         tray_icon.deleteLater()
 
     app.aboutToQuit.connect(cleanup_tray_icon)
+    app.aboutToQuit.connect(instance.close)
 
     return app.exec()
 

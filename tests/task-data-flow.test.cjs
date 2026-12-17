@@ -12,7 +12,9 @@ test('Task UI uses only the Python bridge data source', () => {
   for (const method of ['getTasks', 'addTask', 'updateTask', 'setTaskCompleted', 'deleteTask']) {
     assert.match(source, new RegExp(`"${method}"`));
   }
-  assert.match(source, /setTimeout\(\(\) => \{ row\.classList\.add\("is-leaving"\).*600/s);
+  assert.match(source, /row\.classList\.add\(completed \? "is-marking-complete" : "is-marking-incomplete"\)/);
+  assert.match(source, /setTimeout\(\(\) => bridgeCall\("setTaskCompleted"/);
+  assert.match(source, /row\.classList\.add\("is-leaving"\)/);
 });
 
 test('Add Task opens a modal and no longer renders the old inline form', () => {
@@ -27,7 +29,41 @@ test('Add Task opens a modal and no longer renders the old inline form', () => {
 test('Today and Upcoming reuse the standard task list without Day/Night groups', () => {
   assert.doesNotMatch(source, /tp-period-group|openPeriodMenu\(/);
   assert.match(source, /dom\.taskPageList\.replaceChildren\(\.\.\.\(tasks\.length \? tasks\.map\(task => taskRow\(task\)\)/);
-  assert.match(source, /taskState\.view === "upcoming" \? "sand-timer" : taskState\.view === "completed" \? "task-square" : "day"/);
+  assert.match(source, /taskState\.view === "earlier" \? "Earlier" : taskState\.view === "upcoming" \? "upcoming" : taskState\.view === "completed" \? "clipboard-tick" : "day"/);
+  assert.match(html, /src="\.\/assets\/task\/upcoming\.svg" alt="" \/>Upcoming/);
+});
+
+test('Earlier view shows incomplete tasks due before today', () => {
+  assert.match(html, /data-task-view="today"[\s\S]*data-task-view="earlier"[\s\S]*data-task-view="upcoming"/);
+  assert.match(source, /view === "earlier" \? open\.filter\(task => task\.date && task\.date < today\)/);
+  assert.match(source, /"all", "today", "earlier", "upcoming", "completed"/);
+});
+
+test('All contains only unfinished Today and Upcoming tasks', () => {
+  const filterSource = source.match(/function filteredTasks\(view = taskState\.view\) \{[\s\S]*?\n\}(?=\n\nfunction formatDuration)/)?.[0];
+  assert.ok(filterSource, 'Task view filter is missing');
+  const taskState = {
+    view: 'all',
+    filters: { categories: [], priorities: [], status: 'all' },
+    tasks: [],
+  };
+  const toDateText = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const today = new Date();
+  const dateAt = offset => toDateText(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset));
+  taskState.tasks = [
+    { id: 'earlier', date: dateAt(-1), completed: false },
+    { id: 'today', date: dateAt(0), completed: false },
+    { id: 'upcoming', date: dateAt(1), completed: false },
+    { id: 'completed', date: dateAt(0), completed: true },
+  ];
+  const filteredTasks = new Function('taskState', 'toDateText', `${filterSource}\nreturn filteredTasks;`)(taskState, toDateText);
+  for (const [view, ids] of Object.entries({ all: ['today', 'upcoming'], today: ['today'], earlier: ['earlier'], upcoming: ['upcoming'], completed: ['completed'] })) {
+    assert.deepEqual(filteredTasks(view).map(task => task.id), ids, `${view} classification`);
+  }
+  assert.match(source, /const current = tasks\.filter\(task => task\.date === today\)/);
+  assert.match(source, /const upcoming = tasks\.filter\(task => task\.date > today\)/);
+  assert.match(source, /const nextMidnight = new Date\(now\.getFullYear\(\), now\.getMonth\(\), now\.getDate\(\) \+ 1\)/);
+  assert.match(source, /setTimeout\(\(\) => \{ renderAll\(\); refreshTasksAtMidnight\(\); \}/);
 });
 
 test('Task more menu supports editing, completion, moving, and deletion', () => {
@@ -55,7 +91,7 @@ test('Task form reuses the calendar and duration menu for add and edit', () => {
 test('Task sections collapse with the right arrow and keep view state', () => {
   assert.match(html, /data-task-section-toggle="primary"/);
   assert.match(html, /data-task-section-toggle="secondary"/);
-  assert.match(source, /const collapsedTaskSections = \{ all: false, today: false, upcoming: false, completed: false, secondary: false \}/);
+  assert.match(source, /const collapsedTaskSections = \{ all: false, today: false, earlier: false, upcoming: false, completed: false, secondary: false \}/);
   assert.match(source, /collapsed \? "arrow-right4" : "arrow-down4"/);
   assert.match(source, /toggle\.setAttribute\("aria-expanded", String\(!collapsed\)\)/);
 });
@@ -94,5 +130,5 @@ test('Home task tabs use All, Uncompleted, and Completed without Day/Night', () 
     assert.match(html, new RegExp(`data-home-task-period="${view}"`));
   }
   assert.doesNotMatch(html, /data-home-task-period="day"|data-home-task-period="night"/);
-  assert.match(source, /period === "completed" \? task\.completed : !task\.completed/);
+  assert.match(source, /const completedTodayTasks = todayTasks\.filter\(task => task\.completed\)/);
 });

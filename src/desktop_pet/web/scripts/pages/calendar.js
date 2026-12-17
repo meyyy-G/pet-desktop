@@ -165,7 +165,7 @@ function setRecapNoteEditing(editing) {
   card.classList.toggle("is-editing", editing);
   document.querySelector("#calendar-recap-note").hidden = editing;
   input.hidden = !editing;
-  card.querySelector(".calendar-recap-note-actions").hidden = !editing;
+  document.querySelector(".calendar-recap-note-actions").hidden = !editing;
   if (editing) { input.value = recapNoteValue; input.focus(); input.select(); }
 }
 
@@ -276,8 +276,8 @@ function renderOverview(year, month, daysInMonth) {
   const recordedMoods = moods.filter(mood => counts[mood]).sort((a, b) => counts[b] - counts[a]);
   for (const mood of recordedMoods) {
     const percentage = counts[mood] / daysInMonth * 100;
-    const segment = document.createElement("span"); segment.style.width = `${percentage}%`; segment.style.background = moodColors[mood]; bar.append(segment);
-    const item = document.createElement("span"); item.style.setProperty("--mood-color", moodColors[mood]);
+    const segment = document.createElement("span"); segment.style.width = `${percentage}%`; segment.style.background = calendarMoodColors[mood]; bar.append(segment);
+    const item = document.createElement("span"); item.style.setProperty("--mood-color", calendarMoodColors[mood]);
     const dot = document.createElement("i");
     item.title = mood;
     item.setAttribute("aria-label", `${mood} ${Math.round(percentage)}%`);
@@ -419,8 +419,9 @@ export function bindCalendarEvents(dateRequestedHandler) {
   };
   document.querySelector("#calendar-recap-note-save").addEventListener("click", event => { event.stopPropagation(); saveRecapNote(); });
   document.querySelector("#calendar-recap-note-cancel").addEventListener("click", event => { event.stopPropagation(); cancelRecapNote(); });
+  document.querySelector(".calendar-recap-note-actions").addEventListener("pointerdown", event => event.stopPropagation());
   recapNoteInput.addEventListener("keydown", event => {
-    if (event.key === "Enter") { event.preventDefault(); saveRecapNote(); }
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); saveRecapNote(); }
     if (event.key === "Escape") { event.stopPropagation(); cancelRecapNote(); }
   });
   document.querySelector("#calendar-diary-open")?.addEventListener("click", openDiaryDetail);

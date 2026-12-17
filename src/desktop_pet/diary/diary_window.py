@@ -1,4 +1,4 @@
-from PySide6.QtCore import QUrl, Signal
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineSettings
@@ -19,9 +19,6 @@ class DiaryWindow(QWidget):
         # Home and Task keep their fixed Figma compositions, with the summary collapsed.
         return (1050, 720) if page_name in {"home", "task"} else (720, 480)
 
-    def _set_page_minimum(self, page_name: str) -> None:
-        self.setMinimumSize(*self.minimum_size_for_page(page_name))
-
     def __init__(self):
         super().__init__()
 
@@ -29,10 +26,11 @@ class DiaryWindow(QWidget):
         self.setWindowIcon(QIcon(str(JOURNAL_ICON_FILE)))
         # Start with the confirmed 1280 x 720 presentation window when possible.
         available_geometry = self.screen().availableGeometry()
-        default_width = min(1280, available_geometry.width())
-        default_height = min(720, available_geometry.height())
-        self._set_page_minimum("home")
-        self.resize(default_width, default_height)
+        scale = min(1.0, available_geometry.width() / 1280, available_geometry.height() / 720)
+        default_width = round(1280 * scale)
+        default_height = round(720 * scale)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
+        self.setFixedSize(default_width, default_height)
         self.move(
             available_geometry.x() + (available_geometry.width() - default_width) // 2,
             available_geometry.y() + (available_geometry.height() - default_height) // 2,
@@ -46,7 +44,6 @@ class DiaryWindow(QWidget):
 
         self.bridge = DiaryBridge()
         self.bridge.typing_triggered.connect(self.typing_triggered.emit)
-        self.bridge.page_changed.connect(self._set_page_minimum)
         self.bridge.page_changed.connect(self.page_changed.emit)
 
         self.channel = QWebChannel(self)

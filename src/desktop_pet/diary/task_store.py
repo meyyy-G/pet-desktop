@@ -10,7 +10,6 @@ from ..paths import TASKS_FILE
 class TaskStore:
     CATEGORIES = {"work", "design", "personal", "learning"}
     PRIORITIES = {"low", "medium", "high"}
-    PERIODS = {"day", "night"}
     DEFAULT_DURATIONS = {"work": 45, "design": 45, "personal": 30, "learning": 30}
 
     def __init__(self, path: Path = TASKS_FILE):
@@ -66,7 +65,6 @@ class TaskStore:
         if category not in self.CATEGORIES:
             category = None
         priority = values.get("priority", "medium")
-        period = values.get("period", "day")
         default_duration = self.DEFAULT_DURATIONS.get(category, 15)
         try:
             duration = int(values.get("duration_minutes", default_duration))
@@ -81,7 +79,6 @@ class TaskStore:
             "title": str(values.get("title", "")).strip(),
             "date": str(values.get("date", "")),
             "time": str(values.get("time", "")),
-            "period": period if period in self.PERIODS else "day",
             "duration_minutes": duration,
             "category": category,
             "priority": priority if priority in self.PRIORITIES else "medium",

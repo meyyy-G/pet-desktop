@@ -16,11 +16,10 @@ def test_task_lifecycle_persists_all_fields(tmp_path: Path):
         "category": "work",
         "priority": "high",
     })
-    assert set(task) == {"id", "title", "date", "time", "period", "duration_minutes", "category", "priority", "completed", "created_at", "completed_at"}
+    assert set(task) == {"id", "title", "date", "time", "duration_minutes", "category", "priority", "completed", "created_at", "completed_at"}
     assert task["completed"] is False
     assert task["completed_at"] is None
     assert task["category"] == "work"
-    assert task["period"] == "day"
     assert task["duration_minutes"] == 45
 
     completed = store.update_task(task["id"], {"completed": True})
@@ -36,13 +35,13 @@ def test_task_lifecycle_persists_all_fields(tmp_path: Path):
     assert json.loads(path.read_text(encoding="utf-8")) == {"tasks": []}
 
 
-def test_period_and_duration_defaults_survive_category_changes(tmp_path: Path):
+def test_duration_defaults_survive_category_changes(tmp_path: Path):
     store = TaskStore(tmp_path / "tasks.json")
-    night = store.add_task({"title": "Read", "date": "2026-09-30", "period": "night", "category": "learning"})
-    assert night["period"] == "night" and night["duration_minutes"] == 30
-    changed = store.update_task(night["id"], {"category": "work"})
+    task = store.add_task({"title": "Read", "date": "2026-09-30", "category": "learning"})
+    assert task["duration_minutes"] == 30
+    changed = store.update_task(task["id"], {"category": "work"})
     assert changed["duration_minutes"] == 30
-    custom = store.update_task(night["id"], {"duration_minutes": 90})
+    custom = store.update_task(task["id"], {"duration_minutes": 90})
     assert custom["duration_minutes"] == 90
     assert TaskStore(store.path).list_tasks()[0] == custom
 
@@ -51,11 +50,11 @@ def test_period_and_duration_defaults_survive_category_changes(tmp_path: Path):
     assert uncategorized["duration_minutes"] == 15
 
 
-def test_legacy_tasks_gain_period_and_duration_without_using_time(tmp_path: Path):
+def test_legacy_tasks_drop_period_and_gain_duration_without_using_time(tmp_path: Path):
     path = tmp_path / "tasks.json"
-    path.write_text(json.dumps({"tasks": [{"id": "old", "title": "Old", "date": "2026-09-30", "time": "20:00", "category": "work", "priority": "low", "completed": False, "created_at": "old", "completed_at": None}]}), encoding="utf-8")
+    path.write_text(json.dumps({"tasks": [{"id": "old", "title": "Old", "date": "2026-09-30", "time": "20:00", "period": "night", "category": "work", "priority": "low", "completed": False, "created_at": "old", "completed_at": None}]}), encoding="utf-8")
     task = TaskStore(path).list_tasks()[0]
-    assert task["period"] == "day" and task["duration_minutes"] == 45
+    assert "period" not in task and task["duration_minutes"] == 45
     assert json.loads(path.read_text(encoding="utf-8"))["tasks"][0] == task
 
 

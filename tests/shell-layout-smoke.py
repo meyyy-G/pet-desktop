@@ -87,7 +87,9 @@ CHECK = r"""(() => {
     } else if (active.id === 'chat') {
       expect(near(rect(header).left, rect(main).left + 25), 'Chat header is not left-aligned');
       expect(near(rect(header).right, rect(main).right - 25), 'Chat header divider does not fill the available width');
-      expect(near(rect(document.querySelector('.chat-message-list')).left, rect(main).left + 30), 'Chat messages are not aligned to the page padding');
+      const chatMessages = rect(document.querySelector('.chat-message-list'));
+      expect(near((chatMessages.left + chatMessages.right) / 2, (rect(main).left + rect(main).right) / 2), 'Chat messages are not centered');
+      expect(chatMessages.width <= 900, 'Chat messages exceed the designed width');
     }
   }
 
@@ -205,6 +207,7 @@ CHECK = r"""(() => {
     expect(rect(input).bottom <= innerHeight && rect(send).bottom <= innerHeight, 'chat composer outside viewport');
     expect(rect(list).height >= 80 && rect(list).bottom <= rect(input).top + 1, 'chat message area unusable');
     expect(scrollable(list), 'chat messages cannot scroll');
+    expect(list.scrollWidth <= list.clientWidth + 1, 'chat message area has horizontal overflow');
   }
   if (active.id === 'diary') {
     const editor = document.querySelector('#diary-editor');

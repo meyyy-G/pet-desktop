@@ -212,6 +212,9 @@ data/
 # Local temporary output and previews
 tmp/
 
+# Local planning document
+docs/PET-DESKTOP-user-journey.xmind
+
 # Local AI agent instructions and role definitions
 AGENTS.md
 .agents/

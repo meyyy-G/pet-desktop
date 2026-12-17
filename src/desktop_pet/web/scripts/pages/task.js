@@ -12,7 +12,7 @@ const taskState = {
 };
 let homeTaskPeriod = "all";
 let openTaskEditDialog = null;
-const collapsedTaskSections = { all: false, today: false, upcoming: false, completed: false, secondary: false };
+const collapsedTaskSections = { all: false, today: false, earlier: false, upcoming: false, completed: false, secondary: false };
 
 const labels = { work: "Work", design: "Design", personal: "Personal", learning: "Learning", low: "Low", medium: "Medium", high: "High" };
 const formatShortDate = dateText => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(`${dateText}T00:00:00`));
@@ -107,9 +107,10 @@ function filteredTasks(view = taskState.view) {
   const today = toDateText(new Date());
   const open = taskState.tasks.filter(task => !task.completed);
   const base = view === "completed" ? taskState.tasks.filter(task => task.completed)
-    : view === "today" ? taskState.tasks.filter(task => task.date === today)
+    : view === "today" ? open.filter(task => task.date === today)
+    : view === "earlier" ? open.filter(task => task.date && task.date < today)
     : view === "upcoming" ? open.filter(task => task.date > today)
-    : taskState.tasks;
+    : open.filter(task => task.date >= today);
   const { categories, priorities, status } = taskState.filters;
   return base.filter(task =>
     (!categories.length || categories.includes(task.category)) &&
@@ -165,9 +166,11 @@ function taskRow(task, compact = false) {
   checkbox.className = compact ? "task-checkbox" : "tp-checkbox";
   checkbox.checked = task.completed;
   checkbox.setAttribute("aria-label", task.completed ? "Mark task incomplete" : "Mark task completed");
-  const icon = document.createElement("img"); icon.src = `${document.body.dataset.svgBase}task/tick-circle.svg`; icon.alt = "";
-  if (compact) { const visual = document.createElement("span"); visual.className = "task-checkbox-visual"; visual.appendChild(icon); label.append(checkbox, visual); }
-  else label.append(checkbox, icon);
+  const visual = document.createElement("span");
+  visual.className = compact ? "task-checkbox-visual task-status-visual" : "task-status-visual";
+  visual.setAttribute("aria-hidden", "true");
+  visual.innerHTML = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle class="task-status-circle" cx="12" cy="12" r="10"/><path class="task-status-check" d="M7.75 12l2.83 2.83 5.67-5.66"/></svg>';
+  label.append(checkbox, visual);
   const info = document.createElement("div"); info.className = compact ? "task-copy" : "tp-info";
   const title = document.createElement(compact ? "input" : "span");
   title.className = compact ? "task-description" : "tp-name";
@@ -188,7 +191,7 @@ function taskRow(task, compact = false) {
   const actions = document.createElement("div"); actions.className = compact ? "" : "tp-row-actions";
   const date = document.createElement("span"); date.className = "tp-date";
   if (!compact) {
-    const timeIcon = document.createElement("img"); timeIcon.className = "tp-time-icon"; timeIcon.src = `${document.body.dataset.svgBase}task/${/^([12][0-9]):/.test(task.time || "") && Number(task.time.slice(0, 2)) >= 12 ? "clock2" : "clock1"}.svg`; timeIcon.alt = "";
+    const timeIcon = document.createElement("img"); timeIcon.className = "tp-time-icon"; timeIcon.src = `${document.body.dataset.svgBase}task/timer.svg`; timeIcon.alt = "";
     const durationButton = document.createElement("button"); durationButton.type = "button"; durationButton.className = "tp-duration-button";
     durationButton.setAttribute("aria-label", `Focus duration ${formatDuration(task.duration_minutes)} for ${task.title}`);
     durationButton.setAttribute("aria-haspopup", "menu"); durationButton.setAttribute("aria-expanded", "false");
@@ -221,16 +224,18 @@ function renderHome(tasks) {
   if (!dom.taskItems) return;
   dom.taskItems.querySelectorAll(".task-row, .home-task-period, .home-task-period-list").forEach(element => element.remove());
   const today = toDateText(new Date());
-  const todayTasks = tasks.filter(task => task.date === today).sort(sortTasks);
+  const todayTasks = tasks.filter(task => task.date === today);
+  const openTodayTasks = todayTasks.filter(task => !task.completed).sort(sortTasks);
+  const completedTodayTasks = todayTasks.filter(task => task.completed).sort(sortTasks);
   for (const button of document.querySelectorAll("[data-home-task-period]")) {
     const period = button.dataset.homeTaskPeriod;
-    const count = period === "all" ? todayTasks.length : todayTasks.filter(task => period === "completed" ? task.completed : !task.completed).length;
+    const count = period === "completed" ? completedTodayTasks.length : openTodayTasks.length;
     const countLabel = button.querySelector("span");
     if (countLabel) countLabel.textContent = String(count);
     button.classList.toggle("is-active", period === homeTaskPeriod);
     button.setAttribute("aria-selected", String(period === homeTaskPeriod));
   }
-  const visible = homeTaskPeriod === "all" ? todayTasks : todayTasks.filter(task => homeTaskPeriod === "completed" ? task.completed : !task.completed);
+  const visible = homeTaskPeriod === "completed" ? completedTodayTasks : openTodayTasks;
   dom.taskItems.append(...visible.map(task => taskRow(task, true)));
   const hasTasks = Boolean(dom.taskItems.querySelector(".task-row"));
   dom.taskItems.classList.toggle("has-tasks", hasTasks);
@@ -323,7 +328,7 @@ function renderTaskPage() {
   const today = toDateText(new Date());
   if (!isAll && dom.taskSecondarySection) dom.taskSecondarySection.hidden = true;
   if (isAll) {
-    const current = tasks.filter(task => !task.date || task.date <= today);
+    const current = tasks.filter(task => task.date === today);
     const upcoming = tasks.filter(task => task.date > today);
     dom.taskPageList.replaceChildren(...(current.length ? current.map(task => taskRow(task)) : [emptyState()]));
     const secondary = document.querySelector("#task-secondary-list");
@@ -334,16 +339,16 @@ function renderTaskPage() {
     if (dom.taskSecondarySection) dom.taskSecondarySection.hidden = true;
   }
   dom.taskPageList.closest(".tp-section")?.classList.toggle("is-empty-today", isToday && !tasks.length);
-  const heading = isAll || isToday ? "Today" : taskState.view === "upcoming" ? "Upcoming" : "Completed";
+  const heading = isAll || isToday ? "Today" : taskState.view === "earlier" ? "Earlier" : taskState.view === "upcoming" ? "Upcoming" : "Completed";
   dom.taskViewHeading.textContent = heading;
-  dom.taskViewCount.textContent = String(isAll ? tasks.filter(task => !task.date || task.date <= today).length : tasks.length);
+  dom.taskViewCount.textContent = String(isAll ? tasks.filter(task => task.date === today).length : tasks.length);
   syncTaskSectionToggle(document.querySelector("#task-view-section"), collapsedTaskSections[taskState.view], heading);
   syncTaskSectionToggle(dom.taskSecondarySection, collapsedTaskSections.secondary, "Upcoming");
   const sectionIcon = dom.taskPageList.closest(".tp-section")?.querySelector(".tp-section-icon");
-  if (sectionIcon) sectionIcon.src = `${document.body.dataset.svgBase}task/${taskState.view === "upcoming" ? "sand-timer" : taskState.view === "completed" ? "task-square" : "day"}.svg`;
+  if (sectionIcon) sectionIcon.src = `${document.body.dataset.svgBase}task/${taskState.view === "earlier" ? "Earlier" : taskState.view === "upcoming" ? "upcoming" : taskState.view === "completed" ? "clipboard-tick" : "day"}.svg`;
   dom.taskPageList.setAttribute("aria-label", `${heading} task list`);
   dom.taskTabs.forEach(tab => tab.classList.toggle("tp-tab-current", tab.dataset.taskView === taskState.view));
-  const counts = Object.fromEntries(["all", "today", "upcoming", "completed"].map(view => [view, filteredTasks(view).length]));
+  const counts = Object.fromEntries(["all", "today", "earlier", "upcoming", "completed"].map(view => [view, filteredTasks(view).length]));
   dom.taskTabs.forEach(tab => { const count = counts[tab.dataset.taskView]; tab.querySelector("span").textContent = count > 0 ? String(count) : ""; });
 }
 
@@ -373,6 +378,12 @@ function renderTaskSidebar(tasks) {
 
 function renderAll() { renderHome(taskState.tasks); renderTaskPage(); renderHomeSidebar(taskState.tasks); renderTaskSidebar(taskState.tasks); }
 
+function refreshTasksAtMidnight() {
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  setTimeout(() => { renderAll(); refreshTasksAtMidnight(); }, nextMidnight.getTime() - now.getTime() + 50);
+}
+
 export function loadTasks() {
   bridgeCall("getTasks", [], tasks => { taskState.tasks = Array.isArray(tasks) ? tasks : []; renderAll(); });
 }
@@ -382,23 +393,26 @@ function updateTask(id, changes, onUpdated = null, onFailed = null) { bridgeCall
 function deleteTask(id) { bridgeCall("deleteTask", [id], removed => { if (removed) taskState.tasks = taskState.tasks.filter(task => task.id !== id); renderAll(); }); }
 
 function completeTask(task, completed, row) {
-  row.classList.toggle("is-completed", completed);
-  row.classList.add("is-completing");
-  bridgeCall("setTaskCompleted", [task.id, completed], updated => {
-    const index = taskState.tasks.findIndex(item => item.id === task.id);
-    if (index >= 0 && updated?.id) taskState.tasks[index] = updated;
-    if (taskState.view === "today" || taskState.view === "all") {
-      row.classList.remove("is-completing");
-      renderHome(taskState.tasks);
-      renderHomeSidebar(taskState.tasks);
-      renderTaskPage();
-      renderTaskSidebar(taskState.tasks);
-      const completedTab = [...dom.taskTabs].find(tab => tab.dataset.taskView === "completed");
-      if (completedTab) { const count = taskState.tasks.filter(item => item.completed).length; completedTab.querySelector("span").textContent = count ? String(count) : ""; }
+  if (row.dataset.transitioning || !state.diaryBridge?.setTaskCompleted) return;
+  row.dataset.transitioning = "true";
+  const checkbox = row.querySelector('input[type="checkbox"]');
+  checkbox.disabled = true;
+  row.classList.add(completed ? "is-marking-complete" : "is-marking-incomplete");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(() => bridgeCall("setTaskCompleted", [task.id, completed], updated => {
+    if (!updated?.id) {
+      checkbox.checked = task.completed;
+      checkbox.disabled = false;
+      delete row.dataset.transitioning;
+      row.classList.remove("is-marking-complete", "is-marking-incomplete");
       return;
     }
-    setTimeout(() => { row.classList.add("is-leaving"); setTimeout(renderAll, 220); }, 600);
-  });
+    const index = taskState.tasks.findIndex(item => item.id === task.id);
+    if (index >= 0) taskState.tasks[index] = updated;
+    row.classList.toggle("is-completed", completed);
+    row.classList.add("is-leaving");
+    setTimeout(renderAll, reducedMotion ? 0 : 220);
+  }), reducedMotion ? 0 : 610);
 }
 
 function bindAddTaskDialog() {
@@ -582,6 +596,8 @@ export function bindTaskEvents() {
   bindAddTaskDialog();
   bindTaskFilter();
   bindTaskSort();
+  refreshTasksAtMidnight();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderAll(); });
   document.querySelectorAll("[data-task-section-toggle]").forEach(toggle => toggle.addEventListener("click", () => {
     if (toggle.closest(".tp-section")?.dataset.animating) return;
     const key = toggle.dataset.taskSectionToggle === "secondary" ? "secondary" : taskState.view;
